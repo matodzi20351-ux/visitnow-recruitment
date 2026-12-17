@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore { match /databases/{database}/documents {
+function admin(){return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));}
+match /admins/{uid} {allow get: if request.auth != null && request.auth.uid == uid; allow write,list: if false;}
+match /applications/{uid} {
+allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['name','email','phone','position','location','motivation','status','createdAt','consent']) && request.resource.data.status == 'waiting' && request.resource.data.email == request.auth.token.email && request.resource.data.consent == true && request.resource.data.createdAt == request.time && request.resource.data.name is string && request.resource.data.name.size() <= 150 && request.resource.data.phone is string && request.resource.data.phone.size() <= 40 && request.resource.data.location is string && request.resource.data.location.size() <= 200 && request.resource.data.motivation is string && request.resource.data.motivation.size() <= 3000 && request.resource.data.position in ['Event Ticketing Officer','Guest Check-In Officer','Ticket Scanning Officer','Customer Support'];
+allow get: if request.auth != null && (request.auth.uid == uid || admin()); allow list: if admin();
+allow update: if admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status in ['waiting','accepted','rejected']; allow delete: if false;
+}}}
